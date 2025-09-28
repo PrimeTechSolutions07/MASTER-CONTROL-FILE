@@ -1,0 +1,1694 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Control Center — Dark (Compact + Row Select)</title>
+<style>
+  :root{
+    --bg:#0a1120; --bg2:#0d1627;
+    --card:#0f172a; --card2:#0d1526;
+    --border:#1f2937; --text:#e2e8f0; --muted:#9aa4b2;
+    --accent:#22d3ee; --accent2:#06b6d4; --danger:#ef4444; --ok:#10b981;
+    --thumb:#1b2738; --track:#0b1220; --highlight:#0b2130;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font: 13.5px/1.35 Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    background:radial-gradient(1200px 800px at 20% -10%, #132137 0%, #0a1120 55%), var(--bg);
+    color:var(--text);
+  }
+  .wrap{max-width:1280px; margin:16px auto; padding:0 12px;}
+  header{display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;}
+  header h1{font-size:17px; letter-spacing:.2px; margin:0}
+  .card{background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--border);
+        border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,.26);}
+  .card .hd{padding:9px 10px; font-weight:800; border-bottom:1px solid var(--border);
+            display:flex; align-items:center; justify-content:space-between;}
+  .card .bd{padding:9px 10px;}
+  .row{display:grid; grid-template-columns: 1fr auto auto; gap:8px; align-items:center;}
+  select, input[type="text"]{width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:#0a1120; color:var(--text); font-size:13px;}
+  .btn{padding:6px 10px; border-radius:10px; border:1px solid var(--border); background:#0a1120; color:#e2e8f0; font-weight:700; cursor:pointer; font-size:12.5px;}
+  .btn.primary{background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#001018; border:none;}
+  .btn.mini{padding:4px 8px; font-size:11.5px; border-radius:8px;}
+  .btn.warn{background:#1a0f12; border-color:#741e1e; color:#fda4af;}
+  .btn.ok{background:#0f1a16; border-color:#1b7f5a; color:#86efac;}
+  .chip{padding:3px 9px; border-radius:999px; border:1px solid var(--border); color:#9aa4b2; font-size:11.5px;}
+  .chip.active{border-color:var(--accent); color:var(--accent);}
+  .tier{display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;}
+  .cols{display:grid; grid-template-columns: 380px 1fr; gap:10px; margin-top:10px;}
+  @media (max-width: 1080px){ .cols{ grid-template-columns: 1fr; } }
+
+  /* toggles (compressed) */
+  .toggles{display:grid; grid-template-columns: 1fr 1fr; gap:6px;}
+  @media (max-width: 740px){ .toggles{ grid-template-columns: 1fr; } }
+  .tog{display:flex; align-items:center; justify-content:space-between; padding:7px 9px; border-radius:9px; border:1px solid var(--border); background:var(--card2); min-height:36px;}
+  .tog label{font-weight:700; letter-spacing:.08px; white-space:nowrap; font-size:13px;}
+  .tog input[type="checkbox"]{accent-color:var(--accent2); transform:scale(1.05);}
+
+  .muted{color:#9aa4b2; font-size:11.5px;}
+
+  /* roster */
+  .double{display:grid; grid-template-columns: 1fr 1fr; gap:10px;}
+  @media (max-width: 900px){ .double{ grid-template-columns: 1fr; } }
+  .list{display:grid; gap:6px; max-height:320px; overflow:auto; padding-right:4px;
+        scrollbar-color: #1b2738 #0b1220;}
+  .list::-webkit-scrollbar{width:10px;}
+  .list::-webkit-scrollbar-track{background:#0b1220; border-radius:10px;}
+  .list::-webkit-scrollbar-thumb{background:#1b2738; border-radius:10px; border:1px solid #0a1320;}
+  .rowhead, .item{display:grid; grid-template-columns: 26px 1fr 110px 160px; align-items:center; gap:10px;}
+  .rowhead{color:#9aa4b2; font-weight:800; padding:4px 2px 6px;}
+  .item{border:1px solid #1f2937; background:#0d1526; padding:8px 10px; border-radius:9px; transition:background .2s, border-color .2s, box-shadow .2s;}
+  .item.selected{background: linear-gradient(180deg, #0d2030, #0b1826); border-color:#0ea5b7; box-shadow:0 0 0 1px rgba(34,211,238,.25) inset;}
+  .checkwrap{display:flex; justify-content:center; align-items:center;}
+  .rowcheck {
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  width:14px;
+  height:14px;
+  border-radius:4px;
+  border:1px solid #1f2937;
+  background-color:#0a1120;
+  cursor:pointer;
+  display:inline-block;
+  position:relative;
+}
+  .pill{padding:2px 8px; border:1px solid #1f2937; border-radius:999px; color:#9aa4b2; font-size:11px; text-align:center;}
+  .pill.ok{border-color:#10b981; color:#10b981;}
+  .pill.lock{border-color:#ff4d4d; color:#ff6b6b; animation: blink 1s step-end infinite;}
+  @keyframes blink{ 50%{ opacity:.25 } }
+
+  .searchbar{display:flex; gap:6px; margin-bottom:6px;}
+  .searchbar input{flex:1;}
+  .clearx{cursor:pointer; padding:6px 8px; border:1px solid #1f2937; border-radius:8px; background:#0a1120; color:#9aa4b2; font-size:12px;}
+.rowcheck:checked {
+  background-color: var(--accent2);
+  border-color: var(--accent2);
+}
+.rowcheck:checked::after {
+  content:"";
+  position:absolute;
+  top:2px;
+  left:4px;
+  width:3px;
+  height:7px;
+  border:solid #fff;
+  border-width:0 2px 2px 0;
+  transform:rotate(45deg);
+}
+
+  /* Company name dropdown: bolder, pill, subtle glow */
+  #companySelect{
+    font-weight:800;
+    letter-spacing:.2px;
+    background:linear-gradient(180deg,#0b1320,#0a1120);
+    border:1px solid #0ea5b7;
+    box-shadow:0 0 0 2px rgba(14,165,183,.12) inset, 0 6px 18px rgba(0,0,0,.25);
+    border-radius:12px;
+  }
+  /* Save & Apply row: right aligned, wide button only under Add/Delete area */
+  .applyRow{
+    display:flex; justify-content:flex-end; margin-top:8px;
+  }
+  .applyRow .btn.wide{
+    min-width: 60%;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 14px;
+  }
+
+</style>
+
+</head>
+<body>
+
+</div>
+
+  <div class="wrap">
+    <header>
+      <h1>Control Center</h1>
+      <span class="muted">Dark theme · Compact</span>
+    </header>
+
+    <!-- Company control -->
+    <section class="card" id="companyCard">
+      <div class="hd">
+        <span>Company</span>
+        <span class="chip" id="tierChip">Tier: Custom</span>
+      </div>
+      <div class="bd">
+        <div class="row" style="grid-template-columns: 1fr auto auto auto;">
+  <select id="companySelect" aria-label="Select company"></select>
+  <button class="btn" id="addBtn">Add</button>
+  <button class="btn warn" id="deleteCompanyBtn">Delete</button>
+  <button class="btn primary" id="applyBtn" style="min-width:120px;">Save & Apply</button>
+</div>
+        <div class="row" id="addRow" style="display:none; grid-template-columns: 1fr auto auto;">
+          <input id="newCompanyId" type="text" placeholder="New company name" />
+          <button class="btn primary" id="createBtn">Create</button>
+          <button class="btn" id="cancelAddBtn">Cancel</button>
+        </div>
+        <div class="tier">
+          <span class="chip" id="chipBasic">Basic</span>
+          <span class="chip" id="chipPro">Pro</span>
+          <span class="chip active" id="chipCustom">Custom</span>
+        
+    <span id="companyLockWrap" style="margin-left:auto;display:flex;gap:6px;align-items:center;"></span>
+    </div>
+      </div>
+    </section>
+
+    <div class="cols">
+      <!-- Left column: Feature toggles + summary -->
+      <div style="display:grid; gap:10px;">
+        <section class="card">
+          <div class="hd">Feature Toggles</div>
+          <div class="bd">
+            <div class="toggles">
+              <div class="tog"><label>Driver GPS enabled</label><input id="flagGps" type="checkbox" /></div>
+              <div class="tog"><label>Notify on En Route</label><input id="flagEnroute" type="checkbox" /></div>
+              <div class="tog"><label>Notify on Arrived</label><input id="flagArrived" type="checkbox" /></div>
+              <div class="tog"><label>ACC Hours</label><input id="flagAccHours" type="checkbox" /></div>
+              <div class="tog"><label>Messages (MSG)</label><input id="flagMsg" type="checkbox" /></div>
+              <div class="tog"><label>Status</label><input id="flagStatus" type="checkbox" /></div>
+              <div class="tog"><label>ETA</label><input id="flagEta" type="checkbox" /></div>
+              <div class="tog"><label>Elapsed Time</label><input id="flagElapsed" type="checkbox" /></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="hd">Feature Summary</div>
+          <div class="bd">
+            <div class="rowhead" style="grid-template-columns: 1fr 1fr;"><div>Feature</div><div>State</div></div>
+            <div class="list" id="summaryList" style="max-height:none;"></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right: Roster -->
+      <section class="card">
+        <div class="hd" style="display:flex; align-items:center; justify-content:space-between;">
+    <span>Company Roster</span>
+    <div style="display:flex; gap:6px;">
+      <button class="btn mini" id="btnAdd">Add</button>
+      <button class="btn mini" id="btnEdit">Edit</button>
+      <button class="btn mini warn" id="btnDelete">Delete</button>
+    </div>
+</div>
+        <div class="bd">
+          <div class="double">
+            <div>
+              <div class="searchbar">
+                <input id="driverSearch" type="text" placeholder="Search drivers by name..." />
+                <button id="clearDriverSearch" class="clearx">Clear</button>
+              </div>
+              <div class="rowhead"><div></div><div>Name</div><div>ID</div><div>Status</div></div>
+              <div id="driverList" class="list"></div>
+            </div>
+            <div>
+              <div class="rowhead"><div></div><div>Name</div><div>ID</div><div>Status</div></div>
+              <div id="dispList" class="list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+<script>
+(function(){
+
+  function applyLockdownUI(locked){ /* Control file: no overlay/dimming here */ }
+
+  // ---------- Data & helpers ----------
+  const COMPANIES = ["CoastalCity","PrimeTech","WestPort","BlueLine","HarborMax","RapidHaul","GoldenGate","SunsetTrucking","MetroRig","ApexLogix"];
+
+  const DRIVER_FIRST = ["Liam","Noah","Oliver","Elijah","Mateo","Lucas","Levi","James","Benjamin","Ethan","Daniel","Henry","Sebastian","Michael","Jackson","Alexander","Owen","Aiden","Samuel","Matthew","Joseph","David","Carter","Wyatt","John","Jack","Luke","Julian","Grayson","Isaac","Jayden","Theodore","Gabriel","Anthony","Dylan","Leo","Lincoln","Jaxon","Asher","Nicholas","Miles"];
+  const LAST_NAMES   = ["Reeves","Santiago","Nguyen","Patel","Hernandez","Bennett","Cruz","Murphy","Ross","Foster","Wells","Hayes","Gomez","Price","Brooks","Perry","Powell","Rivera","Flores","Butler","Hughes","Cole","Barnes","Jenkins","Long","Gibson","Bryant","Fisher","Marshall","Ortiz","Murray","Freeman","Woods","Hamilton","Ford","Graham","Mendez","Chavez","Ramos","Luna","Simmons"];
+  const DISP_FIRST   = ["Ava","Sophia","Mia","Isabella","Amelia","Emma","Charlotte","Harper","Evelyn","Abigail","Emily","Luna","Sofia","Camila","Aria","Scarlett","Victoria","Madison","Eleanor","Grace","Chloe","Nora","Stella","Zoe","Naomi","Aurora","Layla","Hannah","Penelope","Violet"];
+
+  const DEFAULT_FLAGS = {
+    tier:'PRO',
+    features:{
+      gps:{enabled:true},
+      notify:{enroute:true, arrived:true},
+      accHours:true, msg:true, status:true, eta:true, elapsed:true
+    }
+  };
+  const TIERS = {
+    BASIC: {gps:false, enroute:false, arrived:false, accHours:false, msg:false, status:false, eta:false, elapsed:false},
+    PRO:   {gps:true,  enroute:true,  arrived:true,  accHours:true,  msg:true,  status:true,  eta:true,  elapsed:true}
+  };
+  const $ = (id)=>document.getElementById(id);
+
+  function seededName(firstArr, lastArr, seed){
+    const f = firstArr[seed % firstArr.length];
+    const l = lastArr[seed % lastArr.length];
+    return f + " " + l;
+  }
+
+  // Driver locked-state helpers
+  function isLocked(driverId){
+    try{
+      const v = localStorage.getItem('ccl_driver_locked__'+driverId);
+      if (v === '1' || v === 'true') return true;
+      if (v === '0' || v === 'false' || v === null) return false;
+      return !!JSON.parse(v);
+    }catch(e){ return false; }
+  }
+  function setLocked(driverId, locked){
+    try{
+      localStorage.setItem('ccl_driver_locked__'+driverId, locked ? '1' : '0');
+      renderRoster($('companySelect').value);
+    }catch(e){}
+  }
+
+  // Dispatcher locked-state helpers
+  function isDispLocked(id){
+    try{
+      const v = localStorage.getItem('ccl_dispatch_locked__'+id);
+      if (v === '1' || v === 'true') return true;
+      if (v === '0' || v === 'false' || v === null) return false;
+      return !!JSON.parse(v);
+    }catch(e){ return false; }
+  }
+  function setDispLocked(id, locked){
+    try{
+      localStorage.setItem('ccl_dispatch_locked__'+id, locked ? '1' : '0');
+      renderRoster($('companySelect').value);
+    }catch(e){}
+  }
+
+  // Selection persistence
+  const selKeyD = (id)=> 'ccl_driver_sel__'+id;
+  const selKeyP = (id)=> 'ccl_dispatch_sel__'+id;
+  const isSel = (k)=> localStorage.getItem(k) === '1';
+  const setSel = (k, v)=> localStorage.setItem(k, v ? '1':'0');
+
+  // Seed only if there is no company list already.
+  function seedIfMissing(){
+    if (!localStorage.getItem('ccl_company_list')){
+      localStorage.setItem('ccl_company_list', JSON.stringify(COMPANIES));
+      COMPANIES.forEach((co, idx)=>{
+        localStorage.setItem('ccl_company_flags__'+co, JSON.stringify(DEFAULT_FLAGS));
+        const base = 50000 + idx*100;
+        const drivers = Array.from({length:10}).map((_,i)=> ({
+          id: String(base + i + 1),
+          name: seededName(DRIVER_FIRST, LAST_NAMES, idx*13 + i),
+          pin: String(1000 + ((idx+i)%9000))
+        }));
+        const dispatch = Array.from({length:2}).map((_,i)=> ({
+          id: String(80000 + idx*10 + i + 1),
+          name: seededName(DISP_FIRST, LAST_NAMES, idx*7 + i),
+          pin: String(2000 + ((idx+i)%7000))
+        }));
+        localStorage.setItem('ccl_company_people__'+co, JSON.stringify({drivers, dispatch}));
+      });
+    }
+  }
+
+  function loadCompanyList(){
+    try{ const s = localStorage.getItem('ccl_company_list'); if (s) return JSON.parse(s); }catch(e){}
+    return COMPANIES.slice();
+  }
+  function saveCompanyList(list){ try{ localStorage.setItem('ccl_company_list', JSON.stringify(list)); }catch(e){} }
+
+  function loadFlags(companyId){
+    try{ const s = localStorage.getItem('ccl_company_flags__'+companyId); return s?JSON.parse(s):DEFAULT_FLAGS; }catch(e){ return DEFAULT_FLAGS; }
+  }
+  function saveFlags(companyId, cfg){ try{ localStorage.setItem('ccl_company_flags__'+companyId, JSON.stringify(cfg)); }catch(e){} }
+
+  function loadPeople(companyId){
+    try{ const s = localStorage.getItem('ccl_company_people__'+companyId); if (s) return JSON.parse(s); }catch(e){}
+    return {drivers:[], dispatch:[]};
+  }
+  function savePeople(companyId, people){ try{ localStorage.setItem('ccl_company_people__'+companyId, JSON.stringify(people)); }catch(e){} }
+
+  // UI Fillers
+  function fillCompanies(){
+    const sel = $('companySelect'); sel.innerHTML = '';
+    const list = loadCompanyList();
+    list.forEach(id=>{ const o=document.createElement('option'); o.value=id; o.textContent=id; sel.appendChild(o); });
+  }
+
+  function setTierChip(name){
+    $('tierChip').textContent = 'Tier: ' + (name || 'Custom');
+    ['chipBasic','chipPro','chipCustom'].forEach(id => $(id).classList.remove('active'));
+    if (name==='BASIC') $('chipBasic').classList.add('active');
+    else if (name==='PRO') $('chipPro').classList.add('active');
+    else $('chipCustom').classList.add('active');
+  }
+
+  function hydrate(){
+    // Restore last-selected company if available
+    try{
+      const sel = $('companySelect');
+      const saved = localStorage.getItem('ccl_last_company');
+      if (sel && saved && [...sel.options].some(o=>o.value===saved)){
+        sel.value = saved;
+      }
+    }catch(_e){}
+
+    const sel = $('companySelect');
+    if (!sel.value && sel.options.length){ sel.value = sel.options[0].value; }
+    const co = sel.value || (loadCompanyList()[0] || COMPANIES[0]);
+    const cfg = loadFlags(co);
+    $('flagGps').checked      = !!cfg.features.gps.enabled;
+    $('flagEnroute').checked  = !!cfg.features.notify.enroute;
+    $('flagArrived').checked  = !!cfg.features.notify.arrived;
+    $('flagAccHours').checked = !!cfg.features.accHours;
+    $('flagMsg').checked      = !!cfg.features.msg;
+    $('flagStatus').checked   = !!cfg.features.status;
+    $('flagEta').checked      = !!cfg.features.eta;
+    $('flagElapsed').checked  = !!cfg.features.elapsed;
+    setTierChip(cfg.tier || 'CUSTOM');
+    renderRoster(co);
+    renderSummary(co);
+  }
+
+  function applyTier(name){
+    const co = $('companySelect').value;
+    const cfg = loadFlags(co);
+    cfg.tier = name;
+    cfg.features.gps.enabled    = !!TIERS[name].gps;
+    cfg.features.notify.enroute = !!TIERS[name].enroute;
+    cfg.features.notify.arrived = !!TIERS[name].arrived;
+    cfg.features.accHours       = !!TIERS[name].accHours;
+    cfg.features.msg            = !!TIERS[name].msg;
+    cfg.features.status         = !!TIERS[name].status;
+    cfg.features.eta            = !!TIERS[name].eta;
+    cfg.features.elapsed        = !!TIERS[name].elapsed;
+    saveFlags(co, cfg);
+    setTierChip(name);
+    hydrate();
+  }
+
+  function gatherUI(){
+    return {
+      tier:'CUSTOM',
+      features:{
+        gps:{enabled: $('flagGps').checked},
+        notify:{enroute: $('flagEnroute').checked, arrived: $('flagArrived').checked},
+        accHours: $('flagAccHours').checked,
+        msg: $('flagMsg').checked,
+        status: $('flagStatus').checked,
+        eta: $('flagEta').checked,
+        elapsed: $('flagElapsed').checked
+      }
+    };
+  }
+
+  function renderSummary(companyId){
+    const flags = loadFlags(companyId).features;
+    const sList = $('summaryList'); sList.innerHTML='';
+    const rows = [
+      ['GPS', flags.gps.enabled],
+      ['En Route', flags.notify.enroute],
+      ['Arrived', flags.notify.arrived],
+      ['ACC Hours', flags.accHours],
+      ['MSG', flags.msg],
+      ['Status', flags.status],
+      ['ETA', flags.eta],
+      ['Elapsed', flags.elapsed]
+    ];
+    rows.forEach(([k,v])=>{
+      const row = document.createElement('div'); row.className='item'; row.style.gridTemplateColumns='1fr 1fr';
+      row.innerHTML = `<div>${k}</div><div style="display:flex; justify-content:flex-end;"><span class="pill ${v?'ok':'lock'}">${v?'ON':'OFF'}</span></div>`;
+      sList.appendChild(row);
+    });
+  }
+
+  function rowTemplate(id, name, locked, type){
+    const sel = (type==='driver')
+      ? (localStorage.getItem('ccl_driver_sel__'+id)==='1')
+      : (localStorage.getItem('ccl_dispatch_sel__'+id)==='1');
+    const cls = 'item' + (sel ? ' selected' : '');
+    const action = type==='driver' ? 'toggle-lock' : 'toggle-disp-lock';
+    return `<div class="${cls}" data-type="${type}" data-id="${id}">
+              <div class="checkwrap">
+                <input class="rowcheck" type="checkbox" data-id="${id}" data-role="${type}" ${sel?'checked':''} aria-label="Select ${name}" />
+              </div>
+              <div>${name}</div>
+              <div class="pill">ID ${id}</div>
+              <div style="display:flex; justify-content:flex-end; gap:6px; align-items:center;">
+                <span class="pill ${locked?'lock':'ok'}">${locked?'LOCKED':'Active'}</span>
+                <button class="btn mini ${locked?'ok':'warn'}" data-action="${action}" data-id="${id}">${locked?'Unlock':'Lock'}</button>
+              </div>
+            </div>`;
+  }
+
+  function renderRoster(companyId){
+    const {drivers, dispatch} = loadPeople(companyId);
+    const dList = $('driverList'), pList = $('dispList');
+    dList.innerHTML = ''; pList.innerHTML = '';
+
+    const q = ($('driverSearch').value || '').trim().toLowerCase();
+
+    // Drivers: filter, sort by locked first then name asc
+    const dFiltered = drivers
+      .filter(d => d.name.toLowerCase().includes(q))
+      .slice()
+      .sort((a,b)=>{
+        const la = isLocked(a.id) ? 1 : 0;
+        const lb = isLocked(b.id) ? 1 : 0;
+        if (la !== lb) return lb - la;          // locked first
+        return a.name.localeCompare(b.name);     // alpha
+      });
+
+    dFiltered.forEach(d=>{
+      const locked = isLocked(d.id);
+      dList.insertAdjacentHTML('beforeend', rowTemplate(d.id, d.name, locked, 'driver'));
+    });
+
+    // Dispatchers: sort locked first then alpha
+    const pSorted = dispatch
+      .slice()
+      .sort((a,b)=>{
+        const la = isDispLocked(a.id) ? 1 : 0;
+        const lb = isDispLocked(b.id) ? 1 : 0;
+        if (la !== lb) return lb - la;
+        return a.name.localeCompare(b.name);
+      });
+
+    pSorted.forEach(p=>{
+      const locked = isDispLocked(p.id);
+      pList.insertAdjacentHTML('beforeend', rowTemplate(p.id, p.name, locked, 'dispatcher'));
+    });
+  }
+
+  function applyChanges(){
+    const co = $('companySelect').value;
+    const cfg = gatherUI();
+    saveFlags(co, cfg);
+    setTierChip('CUSTOM');
+    renderSummary(co);
+  }
+
+  // ---------- UI events ----------
+  $('addBtn').onclick = ()=>{ $('addRow').style.display='grid'; $('newCompanyId').focus(); };
+  $('cancelAddBtn').onclick = ()=>{ $('addRow').style.display='none'; $('newCompanyId').value=''; };
+  $('createBtn').onclick = ()=>{
+  const id = ($('newCompanyId').value || '').trim();
+  if (!id){ alert('Company name cannot be empty.'); return; }
+  const list = loadCompanyList();
+  if (list.includes(id)){ alert('That company already exists.'); return; }
+  list.push(id); saveCompanyList(list);
+  // default flags; new company starts with an empty roster
+  saveFlags(id, DEFAULT_FLAGS);
+  savePeople(id, {drivers:[], dispatch:[]});
+  fillCompanies(); $('companySelect').value = id;
+  try{ localStorage.setItem('ccl_last_company', id); }catch(_e){}
+  $('addRow').style.display='none'; $('newCompanyId').value='';
+  hydrate();
+};
+
+  $('chipBasic').onclick = ()=>applyTier('BASIC');
+  $('chipPro').onclick   = ()=>applyTier('PRO');
+  $('chipCustom').onclick= ()=>setTierChip('CUSTOM');
+
+  $('companySelect').onchange = ()=>{
+    try{ localStorage.setItem('ccl_last_company', $('companySelect').value); }catch(_e){}
+    hydrate();
+  };
+  $('applyBtn').onclick = ()=>{ applyChanges(); };
+
+  // Driver search handlers
+  $('driverSearch').addEventListener('input', ()=> renderRoster($('companySelect').value));
+  $('clearDriverSearch').addEventListener('click', ()=>{ $('driverSearch').value=''; renderRoster($('companySelect').value); });
+
+  // Lock/unlock click (event delegation)
+  $('driverList').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button[data-action="toggle-lock"]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-id');
+    const locked = isLocked(id);
+    setLocked(id, !locked);
+  });
+  $('dispList').addEventListener('click', (e)=>{
+    const btn = e.target.closest('button[data-action="toggle-disp-lock"]');
+    if (!btn) return;
+    const id = btn.getAttribute('data-id');
+    const locked = isDispLocked(id);
+    setDispLocked(id, !locked);
+  });
+
+  // Checkbox selection (highlight) handler with persistence
+  function handleCheck(e){
+  const input = e.target.closest('input.rowcheck');
+  if (!input) return;
+  const row = input.closest('.item');
+  const id = row.getAttribute('data-id');
+  const type = row.getAttribute('data-type'); // 'driver' or 'dispatcher'
+  const curKey = type==='driver' ? ('ccl_driver_sel__'+id) : ('ccl_dispatch_sel__'+id);
+
+  // If this click is turning ON, we need to turn OFF everything else (both lists)
+  if (input.checked){
+    try{
+      // 1) Clear persisted selections for all drivers/dispatchers
+      for (let i=0; i<localStorage.length; i++){
+        const k = localStorage.key(i);
+        if (!k) continue;
+        if (k.startsWith('ccl_driver_sel__') || k.startsWith('ccl_dispatch_sel__')){
+          // We'll clear after loop to avoid index shift
+        }
+      }
+      // Because removing while iterating can skip keys, collect first:
+      const toRemove = [];
+      for (let i=0; i<localStorage.length; i++){
+        const k = localStorage.key(i);
+        if (k && (k.startsWith('ccl_driver_sel__') || k.startsWith('ccl_dispatch_sel__'))) toRemove.push(k);
+      }
+      toRemove.forEach(k=> localStorage.removeItem(k));
+
+      // 2) Uncheck all checkboxes in both lists & remove selected class
+      document.querySelectorAll('#driverList .rowcheck, #dispList .rowcheck').forEach(box=>{
+        if (box !== input){ 
+          box.checked = false;
+          const r = box.closest('.item'); if (r) r.classList.remove('selected');
+        }
+      });
+    }catch(_){}
+    // 3) Persist only the current one
+    localStorage.setItem(curKey, '1');
+    row.classList.add('selected');
+  } else {
+    // Turning OFF current one
+    localStorage.removeItem(curKey);
+    row.classList.remove('selected');
+  }
+}
+$('driverList').addEventListener('change', handleCheck);
+$('dispList').addEventListener('change', handleCheck);
+
+  // Respond to lock/selection changes across tabs/windows
+  window.addEventListener('storage', (e)=>{
+    if (!e.key) return;
+    if (e.key.startsWith('ccl_driver_locked__') || e.key.startsWith('ccl_dispatch_locked__') ||
+        e.key.startsWith('ccl_driver_sel__') || e.key.startsWith('ccl_dispatch_sel__')){
+      renderRoster($('companySelect').value);
+    }
+  });
+
+  
+// Placeholder handlers for roster buttons
+document.getElementById('btnAdd').onclick = () => {
+  alert("Add clicked – hook up your Add function here");
+};
+document.getElementById('btnEdit').onclick = () => {
+  alert("Edit clicked – hook up your Edit function here");
+};
+document.getElementById('btnDelete').onclick = () => {
+  alert("Delete clicked – hook up your Delete function here");
+};
+
+  // init
+  seedIfMissing();
+  fillCompanies();
+  // Respect last-selected company on first paint
+  try{
+    const savedCo = localStorage.getItem('ccl_last_company');
+    if (savedCo){ const sel = $('companySelect'); if (sel && [...sel.options].some(o=>o.value===savedCo)){ sel.value = savedCo; } }
+  }catch(_e){}
+  hydrate();
+})();
+</script>
+
+<!-- === BEGIN ADD MODAL (append-only) === -->
+<div id="addModal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:9999;background:rgba(0,0,0,.55);">
+  <div style="width:min(560px,92vw);background:#0b1320;border:1px solid #1f2a3a;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);">
+    <div style="padding:14px 16px;border-bottom:1px solid #1f2a3a;font-weight:700;color:#e5edf5;">Add to Roster</div>
+    <div style="padding:14px 16px;color:#cfe3f5;">
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button id="roleDriver" style="flex:1;padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#86e5ee;">Driver</button>
+        <button id="roleDispatcher" style="flex:1;padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#cfe3f5;">Dispatcher</button>
+      </div>
+      <div style="display:grid;gap:8px;">
+        <input id="addName" type="text" placeholder="Name (required)" style="padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#e5edf5;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <input id="addId" type="text" placeholder="ID (required, unique)" style="padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#e5edf5;">
+          <input id="addPin" type="text" placeholder="PIN (4 digits; auto if blank)" inputmode="numeric" maxlength="4" style="padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#e5edf5;">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="addStatus" style="padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#e5edf5;">
+            <option value="Active">Active</option>
+            <option value="Locked">Locked</option>
+          </select>
+          <input id="addEmail" type="text" placeholder="Email (optional)" style="padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#e5edf5;">
+        </div>
+        <input id="addPassword" type="text" placeholder="Password (optional)" style="padding:10px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#e5edf5;">
+      </div>
+      <div id="addError" style="margin-top:10px;color:#ff9aa2;min-height:1.2em;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button id="addCancel" style="padding:10px 14px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#cfe3f5;">Cancel</button>
+        <button id="addSave" style="padding:10px 14px;border-radius:10px;border:1px solid #0ea5b7;background:#0ea5b7;color:#05101a;font-weight:700;">Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+
+  function applyLockdownUI(locked){ /* Control file: no overlay/dimming here */ }
+
+  const byId = (id)=> document.getElementById(id);
+  const btn = byId('btnAdd');
+
+  // --- Safe storage shims (append-only; do nothing if app already defines them) ---
+  if (typeof window.loadPeople !== 'function') {
+    window.loadPeople = function(companyId){
+      try {
+        const raw = localStorage.getItem('ccl_company_people__' + companyId);
+        return raw ? JSON.parse(raw) : {drivers:[], dispatch:[]};
+      } catch(e){ return {drivers:[], dispatch:[]}; }
+    };
+  }
+  if (typeof window.savePeople !== 'function') {
+    window.savePeople = function(companyId, obj){
+      try { localStorage.setItem('ccl_company_people__' + companyId, JSON.stringify(obj)); } catch(e){}
+    };
+  }
+  // --------------------------------------------------------------------------------
+
+  if (!btn) return;
+
+  function computeNextId(companyId){
+    const o = window.loadPeople(companyId);
+    const all = [...(o.drivers||[]), ...(o.dispatch||[])]
+      .map(p=> parseInt(String(p.id).replace(/\D/g,''),10))
+      .filter(n=> Number.isFinite(n));
+    const base = all.length ? Math.max(...all)+1 : 50001;
+    return String(base);
+  }
+
+  function open(){
+    errEl.textContent='';
+    const companySel = document.getElementById('companySelect');
+    const companyId = companySel ? companySel.value : 'default';
+    nameEl.value=''; idEl.value=computeNextId(companyId); pinEl.value=''; emailEl.value=''; passEl.value=''; statusEl.value='Active';
+    setRole('driver');
+    modal.style.display='flex';
+    setTimeout(()=> nameEl.focus(), 0);
+  }
+
+  // Intercept any existing click handler that shows the placeholder dialog.
+  function intercept(e){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    open();
+  }
+  try { btn.onclick = null; } catch(_){}
+  btn.addEventListener('click', intercept, true);
+
+  const modal = byId('addModal');
+  if (!modal) return;
+  const roleDriver = byId('roleDriver');
+  const roleDispatcher = byId('roleDispatcher');
+  const nameEl = byId('addName');
+  const idEl = byId('addId');
+  const pinEl = byId('addPin');
+  const statusEl = byId('addStatus');
+  const emailEl = byId('addEmail');
+  const passEl = byId('addPassword');
+  const errEl = byId('addError');
+  let role = 'driver';
+
+  function setRole(next){
+    role = next;
+    if (next==='driver'){
+      roleDriver.style.color = '#86e5ee'; roleDriver.style.borderColor = '#0ea5b7';
+      roleDispatcher.style.color = '#cfe3f5'; roleDispatcher.style.borderColor = '#1f2a3a';
+    } else {
+      roleDispatcher.style.color = '#86e5ee'; roleDispatcher.style.borderColor = '#0ea5b7';
+      roleDriver.style.color = '#cfe3f5'; roleDriver.style.borderColor = '#1f2a3a';
+    }
+  }
+  roleDriver.onclick = ()=> setRole('driver');
+  roleDispatcher.onclick = ()=> setRole('dispatcher');
+
+  function fourPin(v){
+    v = (v||'').replace(/\D/g,'');
+    if (v.length===4) return v;
+    return String(Math.floor(1000 + Math.random()*9000));
+  }
+
+  function save(){
+    errEl.textContent='';
+    const companySel = document.getElementById('companySelect');
+    const companyId = companySel ? companySel.value : 'default';
+    if (typeof window.loadPeople !== 'function' || typeof window.savePeople !== 'function') { errEl.textContent='Storage functions not found.'; return; }
+    const o = window.loadPeople(companyId);
+    const name = (nameEl.value||'').trim();
+    const id = (idEl.value||'').trim();
+    let pin = (pinEl.value||'').trim();
+    const status = statusEl.value;
+    const email = (emailEl.value||'').trim();
+    const password = (passEl.value||'').trim();
+
+    if (!name){ errEl.textContent='Name is required.'; return; }
+    if (!id){ errEl.textContent='ID is required.'; return; }
+    const inDrivers = (o.drivers||[]).some(p=> String(p.id)===id);
+    const inDispatch = (o.dispatch||[]).some(p=> String(p.id)===id);
+    if (inDrivers || inDispatch){ errEl.textContent='That ID already exists for this company.'; return; }
+
+    pin = fourPin(pin);
+    if (!/^\d{4}$/.test(pin)){ errEl.textContent='PIN must be 4 digits.'; return; }
+
+    const rec = { id:String(id), name, pin:String(pin), email, password };
+    if (role==='driver'){
+      o.drivers = o.drivers || []; o.drivers.push(rec);
+      window.savePeople(companyId, o);
+      if (typeof window.setLocked==='function'){ window.setLocked(id, status==='Locked'); }
+    } else {
+      o.dispatch = o.dispatch || []; o.dispatch.push(rec);
+      window.savePeople(companyId, o);
+      if (typeof window.setDispLocked==='function'){ window.setDispLocked(id, status==='Locked'); }
+    }
+    if (typeof window.renderRoster==='function'){ window.renderRoster(companyId); } else { setTimeout(()=>location.reload(), 50); }
+    close();
+  }
+
+  function close(){ modal.style.display='none'; }
+  byId('addCancel').onclick = close;
+  byId('addSave').onclick = save;
+  modal.addEventListener('click', (e)=>{ if (e.target===modal) close(); });
+})();
+</script>
+<!-- === END ADD MODAL === -->
+
+
+<script>
+// EDIT/DELETE: same storage logic as ADD, plus checkbox indexing
+(function(){
+
+  function applyLockdownUI(locked){ /* Control file: no overlay/dimming here */ }
+
+  const $ = (s, r=document)=> r.querySelector(s);
+  const $$ = (s, r=document)=> Array.from(r.querySelectorAll(s));
+  const byId = (id)=> document.getElementById(id);
+
+  if (typeof window.loadPeople !== 'function') {
+    window.loadPeople = function(companyId){
+      try { const raw = localStorage.getItem('ccl_company_people__' + companyId);
+            return raw ? JSON.parse(raw) : {drivers:[], dispatch:[]}; } catch(e){ return {drivers:[], dispatch:[]}; }
+    };
+  }
+  if (typeof window.savePeople !== 'function') {
+    window.savePeople = function(companyId, obj){ try { localStorage.setItem('ccl_company_people__' + companyId, JSON.stringify(obj)); } catch(e){} };
+  }
+  const render = (cid)=> (window.renderRoster ? window.renderRoster(cid) : setTimeout(()=>location.reload(), 50));
+  const companyId = ()=> (byId('companySelect')?.value || 'default');
+
+  function indexIfMissing(box){
+    if (!box || box.getAttribute('data-id')) return;
+    const row = box.closest('[data-row], .row, li, tr, .driver, .dispatcher, .item, [class*="row"]') || box.parentElement;
+    const txt = (row?.textContent || '').trim();
+    let id = (txt.match(/ID\s*(\d{3,})/i)?.[1]) || (txt.match(/\b(\d{5,})\b/)?.[1]) || box.value || '';
+    id = String(id||'').match(/\d{3,}/)?.[0] || '';
+    let role = box.getAttribute('data-role');
+    if (!role){
+      const ancId = row?.closest('[id]')?.id || '';
+      role = /dispatch/i.test(ancId) ? 'dispatcher' : 'driver';
+    }
+    if (id){ box.setAttribute('data-id', id); box.setAttribute('data-role', role); }
+  }
+  function indexRoster(){ $$('#companyRoster input[type="checkbox"], #companyRoster [role="checkbox"]').forEach(indexIfMissing); }
+  indexRoster(); setTimeout(indexRoster, 250);
+
+  function findSelectedBox(){
+    return $('input[type="checkbox"][data-id]:checked')
+        || $('[role="checkbox"][aria-checked="true"][data-id]')
+        || $('input[type="checkbox"]:checked')
+        || $('[role="checkbox"][aria-checked="true"]');
+  }
+
+  function snapshotFromRow(row, id){
+    const nameCell = row?.querySelector('[data-field="name"], .name') || row;
+    const name = (nameCell?.textContent || '')
+      .split('\n').map(s=>s.trim()).filter(Boolean)
+      .filter(s=>!/^ID\s*\d+/i.test(s)).slice(0,2).join(' ') || ('ID ' + id);
+    return { id: String(id), name, pin: String(Math.floor(1000 + Math.random()*9000)), email:'', password:'' };
+  }
+
+  function openEditModal(rec, role, locked){
+    const modal = byId('addModal'),
+          nameEl = byId('addName'), idEl = byId('addId'), pinEl = byId('addPin'),
+          statusEl = byId('addStatus'), emailEl = byId('addEmail'), passEl = byId('addPassword'),
+          roleDriver = byId('roleDriver'), roleDisp = byId('roleDispatcher'), errEl = byId('addError');
+    const setRoleUI = r => (r==='dispatcher'?roleDisp:roleDriver).click();
+    const isLocked = id => (role==='driver' ? !!window.isLocked?.(id) : !!window.isDispLocked?.(id));
+
+    errEl.textContent='';
+    nameEl.value = rec.name||''; idEl.value = String(rec.id||''); pinEl.value = String(rec.pin||'');
+    emailEl.value = rec.email||''; passEl.value = rec.password||'';
+    statusEl.value = (typeof locked==='boolean' ? locked : isLocked(rec.id)) ? 'Locked' : 'Active';
+    setRoleUI(role); modal.style.display='flex';
+
+    const saveBtn = byId('addSave'), cancelBtn = byId('addCancel');
+    function onSave(){
+      if (!confirm(`Save changes to ${nameEl.value||''} (${idEl.value||''})?`)) return;
+      const cid = companyId(); const store = window.loadPeople(cid);
+      const all = [...(store.drivers||[]), ...(store.dispatch||[])];
+      const list = role==='dispatcher' ? (store.dispatch||(store.dispatch=[])) : (store.drivers||(store.drivers=[]));
+      const idx = list.findIndex(p => String(p.id)===String(rec.id));
+
+      const newName = (nameEl.value||'').trim(); if (!newName){ errEl.textContent='Name is required.'; return; }
+      let newId = (idEl.value||'').trim(); let newPin = (pinEl.value||'').trim().replace(/\D/g,'');
+      if (!/^\d{4}$/.test(newPin)) newPin = String(Math.floor(1000 + Math.random()*9000));
+      if (String(newId)!==String(rec.id) && all.some(p=> String(p.id)===String(newId))){ errEl.textContent='That ID already exists.'; return; }
+      const updated = { ...rec, name:newName, id:String(newId), pin:String(newPin), email:(emailEl.value||'').trim(), password:(passEl.value||'').trim() };
+      if (idx>=0) list[idx]=updated; else list.push(updated);
+      window.savePeople(cid, store);
+      const wantLocked = statusEl.value==='Locked';
+      if (role==='driver') window.setLocked?.(updated.id, wantLocked); else window.setDispLocked?.(updated.id, wantLocked);
+      render(cid); cleanup();
+    }
+    function cleanup(){ saveBtn.removeEventListener('click', onSave); cancelBtn.removeEventListener('click', cleanup); modal.style.display='none'; }
+    saveBtn.addEventListener('click', onSave); cancelBtn.addEventListener('click', cleanup);
+    modal.addEventListener('click', function esc(e){ if (e.target===modal){ cleanup(); modal.removeEventListener('click', esc);} });
+  }
+
+  function handleEdit(){
+    const box = findSelectedBox(); if (!box){ alert('Select one Driver or Dispatcher first.'); return; }
+    indexIfMissing(box);
+    const id = box.getAttribute('data-id'); const role = (box.getAttribute('data-role')||'driver').toLowerCase();
+    const row = box.closest('[data-row], .row, li, tr, .driver, .dispatcher, .item, [class*="row"]') || box.parentElement;
+
+    const cid = companyId(); const store = window.loadPeople(cid);
+    const list = role==='dispatcher' ? (store.dispatch||[]) : (store.drivers||[]);
+    let rec = list.find(p => String(p.id)===String(id));
+    if (!rec){ rec = snapshotFromRow(row, id); list.push(rec); if (role==='dispatcher') store.dispatch=list; else store.drivers=list; window.savePeople(cid, store); }
+    openEditModal(rec, role);
+  }
+
+  function handleDelete(){
+    const box = findSelectedBox(); if (!box){ alert('Select one Driver or Dispatcher first.'); return; }
+    indexIfMissing(box);
+    const id = box.getAttribute('data-id'); const role = (box.getAttribute('data-role')||'driver').toLowerCase();
+    const row = box.closest('[data-row], .row, li, tr, .driver, .dispatcher, .item, [class*="row"]') || box.parentElement;
+
+    const cid = companyId(); const store = window.loadPeople(cid);
+    const key = role==='dispatcher' ? 'dispatch' : 'drivers';
+    const list = store[key] || (store[key]=[]);
+    let idx = list.findIndex(p => String(p.id)===String(id));
+    if (idx < 0){ const snap = snapshotFromRow(row, id); list.push(snap); idx = list.length-1; window.savePeople(cid, store); }
+    const name = list[idx].name || ('ID '+list[idx].id);
+    if (!confirm(`Delete ${name} (${list[idx].id})? This cannot be undone.`)) return;
+    list.splice(idx,1); window.savePeople(cid, store);
+    (role==='driver' ? window.setLocked : window.setDispLocked)?.(id, false);
+    render(cid);
+  }
+
+  function intercept(btn, fn){
+    if (!btn) return;
+    try { btn.onclick = null; } catch {}
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); fn(); }, true);
+  }
+  intercept(byId('btnEdit'), handleEdit);
+  intercept(byId('btnDelete'), handleDelete);
+})();
+</script>
+
+
+<script>
+(function(){
+
+  function applyLockdownUI(locked){ /* Control file: no overlay/dimming here */ }
+
+  const byId = (id)=> document.getElementById(id);
+  function getRosterRoot(){
+    const btns = [byId('btnEdit'), byId('btnDelete'), byId('btnAdd')].filter(Boolean);
+    for (const b of btns){
+      let n = b;
+      for (let i=0; i<8 && n; i++){
+        if (n.querySelector && n.querySelector('input[type="checkbox"]')) return n;
+        n = n.parentElement;
+      }
+    }
+    return document.getElementById('companyRoster') || document;
+  }
+  if (typeof window.loadPeople !== 'function') {
+    window.loadPeople = function(companyId){
+      try { const raw = localStorage.getItem('ccl_company_people__' + companyId);
+            return raw ? JSON.parse(raw) : {drivers:[], dispatch:[]}; } catch(e){ return {drivers:[], dispatch:[]}; }
+    };
+  }
+  if (typeof window.savePeople !== 'function') {
+    window.savePeople = function(companyId, obj){ try { localStorage.setItem('ccl_company_people__' + companyId, JSON.stringify(obj)); } catch(e){} };
+  }
+  const companyId = ()=> (byId('companySelect')?.value || 'default');
+  const render = (cid)=> (window.renderRoster ? window.renderRoster(cid) : setTimeout(()=>location.reload(), 50));
+
+  function indexRoster(){
+    const root = getRosterRoot();
+    const boxes = root.querySelectorAll('input[type="checkbox"], [role="checkbox"]');
+    boxes.forEach(box => {
+      if (box.getAttribute('data-id')) return;
+      const row = box.closest('li, tr, [data-row], .row, .item, .driver, .dispatcher') || box.parentElement;
+      const txt = (row?.textContent || '').trim();
+      let id = (txt.match(/ID\s*(\d{3,})/i)?.[1]) || (txt.match(/\b(\d{5,})\b/)?.[1]) || box.getAttribute('value') || '';
+      id = String(id||'').match(/\d{3,}/)?.[0] || '';
+      if (!id) return;
+      let role = box.getAttribute('data-role');
+      if (!role){
+        const ancId = (row?.closest('[id]')?.id || '');
+        role = /dispatch/i.test(ancId) ? 'dispatcher' : 'driver';
+      }
+      box.setAttribute('data-id', id);
+      box.setAttribute('data-role', role);
+    });
+  }
+  indexRoster(); setTimeout(indexRoster, 250);
+
+  function findSelected(){
+    const root = getRosterRoot();
+    const box = root.querySelector('input[type="checkbox"][data-id]:checked, [role="checkbox"][aria-checked="true"][data-id]');
+    if (!box) return null;
+    const id = box.getAttribute('data-id');
+    const role = (box.getAttribute('data-role') || 'driver').toLowerCase();
+    const row = box.closest('li, tr, [data-row], .row, .item, .driver, .dispatcher') || box.parentElement;
+    return { box, id, role, row };
+  }
+
+  function snapshotFromRow(row, id){
+    const nameCell = row?.querySelector('[data-field="name"], .name') || row;
+    const name = (nameCell?.textContent || '')
+      .split('\n').map(s=>s.trim()).filter(Boolean)
+      .filter(s=>!/^ID\s*\d+/i.test(s)).slice(0,2).join(' ') || ('ID ' + id);
+    return { id: String(id), name, pin: String(Math.floor(1000 + Math.random()*9000)), email:'', password:'' };
+  }
+
+  function openEdit(rec, role){
+    const modal=byId('addModal'), nameEl=byId('addName'), idEl=byId('addId'), pinEl=byId('addPin'),
+          statusEl=byId('addStatus'), emailEl=byId('addEmail'), passEl=byId('addPassword'),
+          roleDriver=byId('roleDriver'), roleDisp=byId('roleDispatcher'), errEl=byId('addError');
+    const roleWrap = roleDriver?.parentElement;
+    const restoreToggle = ()=> { if (roleWrap) roleWrap.style.display = ''; };
+    if (roleWrap) roleWrap.style.display = 'none';
+
+    errEl.textContent='';
+    nameEl.value = rec.name || '';
+    idEl.value = String(rec.id || '');
+    pinEl.value = String(rec.pin || '');
+    emailEl.value = rec.email || '';
+    passEl.value = rec.password || '';
+    statusEl.value = 'Active';
+
+    modal.style.display='flex';
+
+    const saveBtn = byId('addSave'), cancelBtn = byId('addCancel');
+    function onSave(){
+      if (!confirm(`Save changes to ${nameEl.value||''} (${idEl.value||''})?`)) return;
+      const cid = companyId();
+      const store = window.loadPeople(cid);
+      const all = [...(store.drivers||[]), ...(store.dispatch||[])];
+      const list = role==='dispatcher' ? (store.dispatch||(store.dispatch=[])) : (store.drivers||(store.drivers=[]));
+      const idx = list.findIndex(p => String(p.id)===String(rec.id));
+
+      const newName=(nameEl.value||'').trim(); if (!newName){ errEl.textContent='Name is required.'; return; }
+      let newId=(idEl.value||'').trim();
+      let newPin=(pinEl.value||'').trim().replace(/\D/g,'');
+      if (!/^\d{4}$/.test(newPin)) newPin = String(Math.floor(1000+Math.random()*9000));
+      if (String(newId)!==String(rec.id) && all.some(p=> String(p.id)===String(newId))){ errEl.textContent='That ID already exists.'; return; }
+
+      const updated = { ...rec, name:newName, id:String(newId), pin:String(newPin), email:(emailEl.value||'').trim(), password:(passEl.value||'').trim() };
+      if (idx>=0) list[idx]=updated; else list.push(updated);
+      window.savePeople(cid, store);
+      const wantLocked = (statusEl.value==='Locked');
+      if (role==='driver') window.setLocked?.(updated.id, wantLocked); else window.setDispLocked?.(updated.id, wantLocked);
+      render(cid); cleanup();
+    }
+    function cleanup(){ saveBtn.removeEventListener('click', onSave); cancelBtn.removeEventListener('click', cleanup); restoreToggle(); modal.style.display='none'; }
+    saveBtn.addEventListener('click', onSave); cancelBtn.addEventListener('click', cleanup);
+    modal.addEventListener('click', function esc(e){ if(e.target===modal){ cleanup(); modal.removeEventListener('click', esc);} });
+  }
+
+  function handleEdit(){
+    indexRoster();
+    const sel = findSelected();
+    if (!sel){ alert('Select one Driver or Dispatcher first.'); return; }
+    const cid = companyId();
+    const store = window.loadPeople(cid);
+    const list = sel.role==='dispatcher' ? (store.dispatch||[]) : (store.drivers||[]);
+    let rec = list.find(p => String(p.id)===String(sel.id));
+    if (!rec){
+      rec = snapshotFromRow(sel.row, sel.id);
+      list.push(rec);
+      if (sel.role==='dispatcher') store.dispatch=list; else store.drivers=list;
+      window.savePeople(cid, store);
+    }
+    openEdit(rec, sel.role);
+  }
+
+  function handleDelete(){
+    indexRoster();
+    const sel = findSelected();
+    if (!sel){ alert('Select one Driver or Dispatcher first.'); return; }
+    const cid = companyId();
+    const store = window.loadPeople(cid);
+    const key = sel.role==='dispatcher' ? 'dispatch' : 'drivers';
+    const list = store[key] || (store[key]=[]);
+    let idx = list.findIndex(p => String(p.id)===String(sel.id));
+    if (idx < 0){
+      const snap = snapshotFromRow(sel.row, sel.id);
+      list.push(snap); idx = list.length-1; window.savePeople(cid, store);
+    }
+    const name = list[idx].name || ('ID '+list[idx].id);
+    if (!confirm(`Delete ${name} (${list[idx].id})? This cannot be undone.`)) return;
+    list.splice(idx,1); window.savePeople(cid, store);
+    (sel.role==='driver' ? window.setLocked : window.setDispLocked)?.(sel.id, false);
+    render(cid);
+  }
+
+  function intercept(btn, fn){
+    if (!btn) return;
+    try { btn.onclick = null; } catch {}
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); fn(); }, true);
+  }
+  intercept(byId('btnEdit'), handleEdit);
+  intercept(byId('btnDelete'), handleDelete);
+})();
+</script>
+
+
+<script>
+/* Dispatcher fix: robust role detection (position-based fallback), roster-scoped selection,
+   prefill + delete for dispatcher rows. Append-only. */
+(function(){
+
+  function applyLockdownUI(locked){ /* Control file: no overlay/dimming here */ }
+
+  const byId = (id)=> document.getElementById(id);
+
+  function getRosterRoot(){
+    // Try a container near the Add/Edit/Delete buttons
+    const btns = [byId('btnEdit'), byId('btnDelete'), byId('btnAdd')].filter(Boolean);
+    for (const b of btns){
+      let n = b;
+      for (let i=0; i<8 && n; i++){
+        if (n.querySelector && n.querySelector('input[type="checkbox"]')) return n;
+        n = n.parentElement;
+      }
+    }
+    return document.getElementById('companyRoster') || document;
+  }
+
+  // Same storage helpers as Add
+  if (typeof window.loadPeople !== 'function') {
+    window.loadPeople = function(companyId){
+      try { const raw = localStorage.getItem('ccl_company_people__' + companyId);
+            return raw ? JSON.parse(raw) : {drivers:[], dispatch:[]}; } catch(e){ return {drivers:[], dispatch:[]}; }
+    };
+  }
+  if (typeof window.savePeople !== 'function') {
+    window.savePeople = function(companyId, obj){ try { localStorage.setItem('ccl_company_people__' + companyId, JSON.stringify(obj)); } catch(e){} };
+  }
+  const companyId = ()=> (byId('companySelect')?.value || 'default');
+  const render = (cid)=> (window.renderRoster ? window.renderRoster(cid) : setTimeout(()=>location.reload(), 50));
+
+  // --- Role detection helpers ---
+  function inferRoleFromRow(row, root){
+    // 1) explicit markers
+    const explicit = row.closest('[data-role]'); if (explicit) return (explicit.getAttribute('data-role')||'driver').toLowerCase();
+    const idstr = row.closest('[id]')?.id || '';
+    if (/dispatch|dispatcher/i.test(idstr)) return 'dispatcher';
+    if (/driver/i.test(idstr)) return 'driver';
+    // 2) positional split: right half = dispatcher, left half = driver
+    try{
+      const R = (root||getRosterRoot()).getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      const cx = r.left + r.width/2;
+      const mid = R.left + R.width/2;
+      return (cx > mid) ? 'dispatcher' : 'driver';
+    }catch(_){}
+    return 'driver';
+  }
+
+  function indexRoster(){
+    const root = getRosterRoot();
+    const boxes = root.querySelectorAll('input[type="checkbox"], [role="checkbox"]');
+    const R = root.getBoundingClientRect();
+    const mid = R.left + R.width/2;
+    boxes.forEach(box => {
+      const row = box.closest('li, tr, [data-row], .row, .item, .driver, .dispatcher') || box.parentElement;
+      if (!row) return;
+      // Extract numeric id
+      if (!box.getAttribute('data-id')){
+        const txt = (row.textContent || '').trim();
+        let id = (txt.match(/ID\s*(\d{3,})/i)?.[1]) || (txt.match(/\b(\d{5,})\b/)?.[1]) || box.getAttribute('value') || '';
+        id = String(id||'').match(/\d{3,}/)?.[0] || '';
+        if (id) box.setAttribute('data-id', id);
+      }
+      // Determine role
+      if (!box.getAttribute('data-role')){
+        let role = inferRoleFromRow(row, root);
+        // last resort: coordinate-based split if we didn't find markers
+        if (!role){
+          const r = row.getBoundingClientRect(); const cx = r.left + r.width/2;
+          role = (cx > mid) ? 'dispatcher' : 'driver';
+        }
+        box.setAttribute('data-role', role);
+      }
+    });
+  }
+  // index now and re-index shortly after to catch late renders
+  indexRoster(); setTimeout(indexRoster, 400);
+
+  function findSelected(){
+    const root = getRosterRoot();
+    indexRoster();
+    const box = root.querySelector('input[type="checkbox"][data-id]:checked, [role="checkbox"][aria-checked="true"][data-id]');
+    if (!box) return null;
+    const row = box.closest('li, tr, [data-row], .row, .item, .driver, .dispatcher') || box.parentElement;
+    const id = box.getAttribute('data-id');
+    const role = (box.getAttribute('data-role')||inferRoleFromRow(row, root)||'driver').toLowerCase();
+    return { box, id, role, row };
+  }
+
+  function snapshotFromRow(row, id){
+    const nameCell = row?.querySelector('[data-field="name"], .name') || row;
+    const name = (nameCell?.textContent || '')
+      .split('\n').map(s=>s.trim()).filter(Boolean)
+      .filter(s=>!/^ID\s*\d+/i.test(s)).slice(0,2).join(' ') || ('ID ' + id);
+    return { id: String(id), name, pin: String(Math.floor(1000 + Math.random()*9000)), email:'', password:'' };
+  }
+
+  function openEdit(rec, role){
+    const modal=byId('addModal'), nameEl=byId('addName'), idEl=byId('addId'), pinEl=byId('addPin'),
+          statusEl=byId('addStatus'), emailEl=byId('addEmail'), passEl=byId('addPassword'),
+          roleDriver=byId('roleDriver'), roleDisp=byId('roleDispatcher'), errEl=byId('addError');
+    const roleWrap = roleDriver?.parentElement;
+    const restoreToggle = ()=> { if (roleWrap) roleWrap.style.display = ''; };
+    if (roleWrap) roleWrap.style.display = 'none'; // hide Driver/Dispatcher toggle for Edit
+
+    errEl.textContent='';
+    nameEl.value = rec.name || '';
+    idEl.value = String(rec.id || '');
+    pinEl.value = String(rec.pin || '');
+    emailEl.value = rec.email || '';
+    passEl.value = rec.password || '';
+    statusEl.value = 'Active';
+
+    modal.style.display='flex';
+
+    const saveBtn = byId('addSave'), cancelBtn = byId('addCancel');
+    function onSave(){
+      if (!confirm(`Save changes to ${nameEl.value||''} (${idEl.value||''})?`)) return;
+      const cid = companyId();
+      const store = window.loadPeople(cid);
+      const all = [...(store.drivers||[]), ...(store.dispatch||[])];
+      const list = role==='dispatcher' ? (store.dispatch||(store.dispatch=[])) : (store.drivers||(store.drivers=[]));
+      const idx = list.findIndex(p => String(p.id)===String(rec.id));
+
+      const newName=(nameEl.value||'').trim(); if (!newName){ errEl.textContent='Name is required.'; return; }
+      let newId=(idEl.value||'').trim();
+      let newPin=(pinEl.value||'').trim().replace(/\D/g,'');
+      if (!/^\d{4}$/.test(newPin)) newPin = String(Math.floor(1000+Math.random()*9000));
+      if (String(newId)!==String(rec.id) && all.some(p=> String(p.id)===String(newId))){ errEl.textContent='That ID already exists.'; return; }
+
+      const updated = { ...rec, name:newName, id:String(newId), pin:String(newPin), email:(emailEl.value||'').trim(), password:(passEl.value||'').trim() };
+      if (idx>=0) list[idx]=updated; else list.push(updated);
+      window.savePeople(cid, store);
+      const wantLocked = (statusEl.value==='Locked');
+      if (role==='driver') window.setLocked?.(updated.id, wantLocked); else window.setDispLocked?.(updated.id, wantLocked);
+      render(cid); cleanup();
+    }
+    function cleanup(){ saveBtn.removeEventListener('click', onSave); cancelBtn.removeEventListener('click', cleanup); restoreToggle(); modal.style.display='none'; }
+    saveBtn.addEventListener('click', onSave); cancelBtn.addEventListener('click', cleanup);
+    modal.addEventListener('click', function esc(e){ if(e.target===modal){ cleanup(); modal.removeEventListener('click', esc);} });
+  }
+
+  function handleEdit(){
+    const sel = findSelected();
+    if (!sel){ alert('Select one Driver or Dispatcher first.'); return; }
+    const cid = companyId();
+    const store = window.loadPeople(cid);
+    const list = sel.role==='dispatcher' ? (store.dispatch||[]) : (store.drivers||[]);
+    let rec = list.find(p => String(p.id)===String(sel.id));
+    if (!rec){
+      rec = snapshotFromRow(sel.row, sel.id);
+      list.push(rec);
+      if (sel.role==='dispatcher') store.dispatch=list; else store.drivers=list;
+      window.savePeople(cid, store);
+    }
+    openEdit(rec, sel.role);
+  }
+
+  function handleDelete(){
+    const sel = findSelected();
+    if (!sel){ alert('Select one Driver or Dispatcher first.'); return; }
+    const cid = companyId();
+    const store = window.loadPeople(cid);
+    const key = sel.role==='dispatcher' ? 'dispatch' : 'drivers';
+    const list = store[key] || (store[key]=[]);
+    let idx = list.findIndex(p => String(p.id)===String(sel.id));
+    if (idx < 0){
+      const snap = snapshotFromRow(sel.row, sel.id);
+      list.push(snap); idx = list.length-1; window.savePeople(cid, store);
+    }
+    const name = list[idx].name || ('ID '+list[idx].id);
+    if (!confirm(`Delete ${name} (${list[idx].id})? This cannot be undone.`)) return;
+    list.splice(idx,1); window.savePeople(cid, store);
+    (sel.role==='driver' ? window.setLocked : window.setDispLocked)?.(sel.id, false);
+    render(cid);
+  }
+
+  function intercept(btn, fn){
+    if (!btn) return;
+    try { btn.onclick = null; } catch {}
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); fn(); }, true);
+  }
+  intercept(byId('btnEdit'), handleEdit);
+  intercept(byId('btnDelete'), handleDelete);
+})();
+</script>
+
+
+<script>
+/* v4 dispatcher-solid: always infer role from row position, smarter name extraction */
+(function(){
+
+  function applyLockdownUI(locked){ /* Control file: no overlay/dimming here */ }
+
+  const byId = (id)=> document.getElementById(id);
+  const companyId = ()=> (byId('companySelect')?.value || 'default');
+  if (typeof window.loadPeople !== 'function') {
+    window.loadPeople = function(companyId){
+      try { const raw = localStorage.getItem('ccl_company_people__' + companyId);
+            return raw ? JSON.parse(raw) : {drivers:[], dispatch:[]}; } catch(e){ return {drivers:[], dispatch:[]}; }
+    };
+  }
+  if (typeof window.savePeople !== 'function') {
+    window.savePeople = function(companyId, obj){ try { localStorage.setItem('ccl_company_people__' + companyId, JSON.stringify(obj)); } catch(e){} };
+  }
+  const render = (cid)=> (window.renderRoster ? window.renderRoster(cid) : setTimeout(()=>location.reload(), 50));
+
+  function rosterRoot(){
+    return document.getElementById('companyRoster')
+        || (document.getElementById('btnAdd')?.closest('section,div,main,article') || document.body);
+  }
+
+  function inferRoleFromRow(row){
+    const idstr = row.closest('[id]')?.id || '';
+    if (/dispatch|dispatcher/i.test(idstr)) return 'dispatcher';
+    if (/driver/i.test(idstr)) return 'driver';
+    const root = rosterRoot();
+    try{
+      const R = root.getBoundingClientRect();
+      const r = row.getBoundingClientRect();
+      const mid = R.left + R.width/2;
+      return (r.left + r.width/2 > mid) ? 'dispatcher' : 'driver';
+    }catch(_){ return 'driver'; }
+  }
+
+  function indexBox(box){
+    if (!box) return;
+    const row = box.closest('li, tr, [data-row], .row, .item, .driver, .dispatcher') || box.parentElement;
+    if (!row) return;
+    if (!box.getAttribute('data-id')){
+      const txt = (row.textContent || '').replace(/\s+/g,' ').trim();
+      let id = (txt.match(/ID\s*(\d{3,})/i)?.[1]) || (txt.match(/\b(\d{5,})\b/)?.[1]) || box.getAttribute('value') || '';
+      id = String(id||'').match(/\d{3,}/)?.[0] || '';
+      if (id) box.setAttribute('data-id', id);
+    }
+    if (!box.getAttribute('data-role')) box.setAttribute('data-role', inferRoleFromRow(row));
+  }
+
+  function findSelected(){
+    const root = rosterRoot();
+    root.querySelectorAll('input[type="checkbox"], [role="checkbox"]').forEach(indexBox);
+    const box = root.querySelector('input[type="checkbox"][data-id]:checked, [role="checkbox"][aria-checked="true"][data-id]');
+    if (!box) return null;
+    const row = box.closest('li, tr, [data-row], .row, .item, .driver, .dispatcher') || box.parentElement;
+    const id = box.getAttribute('data-id');
+    const role = inferRoleFromRow(row);
+    return { box, id, role, row };
+  }
+
+  function extractName(row, id){
+    const nameEl = row.querySelector('[data-field="name"], .name, .full-name, .employee-name');
+    if (nameEl){
+      const t = (nameEl.textContent||'').trim();
+      if (t) return t;
+    }
+    const lines = (row.innerText || row.textContent || '').split('\n').map(s=>s.trim()).filter(Boolean);
+    const bad = /^(ID\s*\d+|Active|Locked?|Lock|Save|Cancel|Delete|Edit|Email|Password|ID)$/i;
+    const candidates = lines.filter(s => /[A-Za-z]/.test(s) && !bad.test(s));
+    return candidates[0] || ('ID ' + id);
+  }
+
+  function snapshotFromRow(row, id){
+    return { id: String(id), name: extractName(row, id), pin: String(Math.floor(1000 + Math.random()*9000)), email:'', password:'' };
+  }
+
+  function openEdit(rec, role){
+    const modal=byId('addModal'), nameEl=byId('addName'), idEl=byId('addId'), pinEl=byId('addPin'),
+          statusEl=byId('addStatus'), emailEl=byId('addEmail'), passEl=byId('addPassword'),
+          roleDriver=byId('roleDriver'), roleDisp=byId('roleDispatcher'), errEl=byId('addError');
+    const roleWrap = roleDriver?.parentElement;
+    const restoreToggle = ()=> { if (roleWrap) roleWrap.style.display = ''; };
+    if (roleWrap) roleWrap.style.display = 'none';
+
+    errEl.textContent='';
+    nameEl.value = rec.name || '';
+    idEl.value = String(rec.id || '');
+    pinEl.value = String(rec.pin || '');
+    emailEl.value = rec.email || '';
+    passEl.value = rec.password || '';
+    statusEl.value = 'Active';
+
+    modal.style.display='flex';
+
+    const saveBtn = byId('addSave'), cancelBtn = byId('addCancel');
+    function onSave(){
+      if (!confirm(`Save changes to ${nameEl.value||''} (${idEl.value||''})?`)) return;
+      const cid = companyId();
+      const store = window.loadPeople(cid);
+      const all = [...(store.drivers||[]), ...(store.dispatch||[])];
+      const key = role==='dispatcher' ? 'dispatch' : 'drivers';
+      const list = store[key] || (store[key]=[]);
+      const idx = list.findIndex(p => String(p.id)===String(rec.id));
+
+      const newName=(nameEl.value||'').trim(); if (!newName){ errEl.textContent='Name is required.'; return; }
+      let newId=(idEl.value||'').trim();
+      let newPin=(pinEl.value||'').trim().replace(/\D/g,'');
+      if (!/^\d{4}$/.test(newPin)) newPin = String(Math.floor(1000+Math.random()*9000));
+      if (String(newId)!==String(rec.id) && all.some(p=> String(p.id)===String(newId))){ errEl.textContent='That ID already exists.'; return; }
+
+      const updated = { ...rec, name:newName, id:String(newId), pin:String(newPin), email:(emailEl.value||'').trim(), password:(passEl.value||'').trim() };
+      if (idx>=0) list[idx]=updated; else list.push(updated);
+      window.savePeople(cid, store);
+      const wantLocked = (statusEl.value==='Locked');
+      if (role==='driver') window.setLocked?.(updated.id, wantLocked); else window.setDispLocked?.(updated.id, wantLocked);
+      render(cid); cleanup();
+    }
+    function cleanup(){ saveBtn.removeEventListener('click', onSave); cancelBtn.removeEventListener('click', cleanup); restoreToggle(); modal.style.display='none'; }
+    saveBtn.addEventListener('click', onSave); cancelBtn.addEventListener('click', cleanup);
+    modal.addEventListener('click', function esc(e){ if(e.target===modal){ cleanup(); modal.removeEventListener('click', esc);} });
+  }
+
+  function handleEdit(){
+    const sel = findSelected();
+    if (!sel){ alert('Select one Driver or Dispatcher first.'); return; }
+    const cid = companyId();
+    const store = window.loadPeople(cid);
+    const key = sel.role==='dispatcher' ? 'dispatch' : 'drivers';
+    const list = store[key] || (store[key]=[]);
+    let rec = list.find(p => String(p.id)===String(sel.id));
+    if (!rec){ rec = snapshotFromRow(sel.row, sel.id); list.push(rec); store[key]=list; window.savePeople(cid, store); }
+    openEdit(rec, sel.role);
+  }
+
+  function handleDelete(){
+    const sel = findSelected();
+    if (!sel){ alert('Select one Driver or Dispatcher first.'); return; }
+    const cid = companyId();
+    const store = window.loadPeople(cid);
+    const key = sel.role==='dispatcher' ? 'dispatch' : 'drivers';
+    const list = store[key] || (store[key]=[]);
+    let idx = list.findIndex(p => String(p.id)===String(sel.id));
+    if (idx < 0){ const snap = snapshotFromRow(sel.row, sel.id); list.push(snap); idx = list.length-1; store[key]=list; window.savePeople(cid, store); }
+    const name = list[idx].name || ('ID '+list[idx].id);
+    if (!confirm(`Delete ${name} (${list[idx].id})? This cannot be undone.`)) return;
+    list.splice(idx,1); store[key]=list; window.savePeople(cid, store);
+    (sel.role==='driver' ? window.setLocked : window.setDispLocked)?.(sel.id, false);
+    render(cid);
+  }
+
+  function intercept(btn, fn){
+    if (!btn) return;
+    try { btn.onclick = null; } catch {}
+    btn.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); fn(); }, true);
+  }
+  intercept(byId('btnEdit'), handleEdit);
+  intercept(byId('btnDelete'), handleDelete);
+})();
+</script>
+
+
+<script>
+// ---- Company-wide Lock/Unlock (append-only; minimal & isolated) ----
+(function(){
+
+  function applyLockdownUI(locked){ /* Control file: no overlay/dimming here */ }
+
+  const $ = (id)=> document.getElementById(id);
+  function isCompanyLocked(co){
+    try{ return localStorage.getItem('ccl_company_locked__'+co) === '1'; }catch(e){ return false; }
+  }
+  function setCompanyLocked(co, locked){
+    try{
+      localStorage.setItem('ccl_company_locked__'+co, locked ? '1' : '0');
+      try{ localStorage.setItem('driver_app_block__'+co, locked ? '1' : '0'); localStorage.setItem('dispatch_block__'+co, locked ? '1' : '0'); }catch(e){}
+      renderCompanyLockUI();
+        try{ localStorage.setItem('active_company_name', document.getElementById('companySelect')?.value||''); }catch(e){}
+      applyLockdownUI(locked);
+    }catch(e){}
+  }
+  function renderCompanyLockUI(){
+    const coSel = $('companySelect'); if (!coSel) return;
+    const co = coSel.value || '';
+    const wrap = $('companyLockWrap'); if (!wrap) return;
+    const locked = isCompanyLocked(co);
+    wrap.innerHTML = ''
+      + '<span class="pill ' + (locked ? 'lock' : 'ok') + '" id="companyStatusPill">'
+      + (locked ? 'LOCKED' : 'Active') + '</span>'
+      + '<button class="btn mini ' + (locked ? 'ok' : 'warn') + '" id="toggleCompanyLockBtn">'
+      + (locked ? 'Unlock Company' : 'Lock Company') + '</button>';
+    applyLockdownUI(locked);
+    const btn = $('toggleCompanyLockBtn');
+    if (btn){
+      btn.onclick = function(ev){ ev.preventDefault(); setCompanyLocked(co, !locked); };
+    }
+  }
+
+  // Patch hydrate() if present to also render company lock UI.
+  try{
+    const origHydrate = window.hydrate;
+    if (typeof origHydrate === 'function'){
+      window.hydrate = function(){
+        origHydrate.apply(this, arguments);
+        renderCompanyLockUI();
+        try{ localStorage.setItem('active_company_name', document.getElementById('companySelect')?.value||''); }catch(e){}
+      };
+    } else {
+      // If no hydrate, render ASAP and on DOM ready
+      document.addEventListener('DOMContentLoaded', renderCompanyLockUI);
+      setTimeout(renderCompanyLockUI, 200);
+    }
+  }catch(_){ setTimeout(renderCompanyLockUI, 200); }
+
+  // Update when switching company or on storage changes
+  window.addEventListener('storage', function(e){
+    if (!e.key) return;
+    if (e.key.startsWith('ccl_company_locked__')) renderCompanyLockUI();
+        try{ localStorage.setItem('active_company_name', document.getElementById('companySelect')?.value||''); }catch(e){}
+  });
+  const sel = document.getElementById('companySelect');
+  if (sel){
+    sel.addEventListener('change', renderCompanyLockUI);
+  }
+  // Initial
+  setTimeout(function(){ renderCompanyLockUI();
+        try{ localStorage.setItem('active_company_name', document.getElementById('companySelect')?.value||''); }catch(e){} try{ applyLockdownUI(isCompanyLocked(document.getElementById('companySelect')?.value||'')); }catch(e){} }, 0);
+})();
+</script>
+
+
+<!-- === BEGIN DELETE COMPANY CONFIRM MODAL === -->
+<div id="confirmDeleteCompanyModal" style="position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:10000;background:rgba(0,0,0,.55);">
+  <div style="width:min(520px,92vw);background:#0b1320;border:1px solid #1f2a3a;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.35);">
+    <div style="padding:14px 16px;border-bottom:1px solid #1f2a3a;font-weight:800;color:#e5edf5;display:flex;align-items:center;justify-content:space-between;">
+      <span>Delete Company</span>
+      <span style="font-size:12px;color:#9aa4b2;">Danger action</span>
+    </div>
+    <div style="padding:16px;color:#cfe3f5;">
+      <div style="display:flex;gap:10px;align-items:flex-start;">
+        <div style="width:36px;height:36px;border-radius:10px;background:#1a0f12;border:1px solid #741e1e;display:flex;align-items:center;justify-content:center;color:#fda4af;font-weight:900;">!</div>
+        <div>
+          <div style="font-weight:700;margin-bottom:6px;">Permanently delete <span id="delCompanyName" style="color:#fca5a5;"></span>?</div>
+          <div style="color:#9fb3c8;font-size:12.5px;">This will remove the company, its feature flags, and its entire roster from this Control file’s storage. This cannot be undone.</div>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button id="cancelDeleteCompany" class="btn" style="padding:10px 14px;border-radius:10px;border:1px solid #1f2a3a;background:#0b1320;color:#cfe3f5;">Cancel</button>
+        <button id="confirmDeleteCompany" class="btn warn" style="padding:10px 14px;border-radius:10px;border:1px solid #741e1e;background:#1a0f12;color:#fda4af;font-weight:800;">Delete Company</button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- === END DELETE COMPANY CONFIRM MODAL === -->
+
+</body>
+</html>
+
+<script>
+// === Company Delete (append-only; dark confirm modal) ===
+(function(){
+  const $ = (id)=> document.getElementById(id);
+  const btn = $('deleteCompanyBtn');
+  const modal = $('confirmDeleteCompanyModal');
+  if (!btn || !modal) return;
+
+  function loadCompanyList(){
+    try{ const s = localStorage.getItem('ccl_company_list'); if (s) return JSON.parse(s); }catch(e){}
+    return [];
+  }
+  function saveCompanyList(list){
+    try{ localStorage.setItem('ccl_company_list', JSON.stringify(list)); }catch(e){}
+  }
+
+  function listKeys(prefix){
+    const out = [];
+    try{
+      for (let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if (k && k.startsWith(prefix)) out.push(k);
+      }
+    }catch(_){}
+    return out;
+  }
+
+  function deleteCompanyKeys(id){
+    try{
+      localStorage.removeItem('ccl_company_flags__'+id);
+      localStorage.removeItem('ccl_company_people__'+id);
+      // clear any remembered last company if it's this one
+      const last = localStorage.getItem('ccl_last_company');
+      if (last === id) localStorage.removeItem('ccl_last_company');
+      // also clear any persisted selections/locks that refer to this company's people (best-effort)
+      // We can't know exact IDs reliably here without parsing, so we just clear selection keys.
+      listKeys('ccl_driver_sel__').forEach(k => localStorage.removeItem(k));
+      listKeys('ccl_dispatch_sel__').forEach(k => localStorage.removeItem(k));
+    }catch(_){}
+  }
+
+  function openConfirm(){
+    const sel = $('companySelect');
+    if (!sel || !sel.value) return;
+    $('delCompanyName').textContent = sel.value;
+    modal.style.display = 'flex';
+  }
+  function closeConfirm(){ modal.style.display = 'none'; }
+
+  function performDelete(){
+    const sel = $('companySelect');
+    if (!sel || !sel.value) return closeConfirm();
+    const id = sel.value;
+
+    // Remove from list
+    const list = loadCompanyList().filter(x => x !== id);
+    saveCompanyList(list);
+    deleteCompanyKeys(id);
+
+    // Repaint UI
+    if (typeof window.fillCompanies === 'function') window.fillCompanies();
+    const next = (list[0] || '');
+    if (next && $('companySelect')){
+      $('companySelect').value = next;
+      try{ localStorage.setItem('ccl_last_company', next); }catch(_){}
+    }
+    if (typeof window.hydrate === 'function') window.hydrate();
+    closeConfirm();
+  }
+
+  btn.addEventListener('click', (e)=>{ e.preventDefault(); e.stopImmediatePropagation(); openConfirm(); }, true);
+  $('cancelDeleteCompany').onclick = closeConfirm;
+  $('confirmDeleteCompany').onclick = performDelete;
+  // Close when clicking outside the dialog
+  modal.addEventListener('click', (e)=>{ if (e.target === modal) closeConfirm(); });
+})();
+</script>
+
+<script>
+// === Company Delete: confirm + deep cleanup + auto-refresh ===
+(function(){
+  const $ = (id)=> document.getElementById(id);
+  const btn = $('deleteCompanyBtn');
+  const modal = $('confirmDeleteCompanyModal');
+  if (!btn || !modal) return;
+
+  function loadCompanyList(){
+    try{ const s = localStorage.getItem('ccl_company_list'); if (s) return JSON.parse(s); }catch(e){}
+    return [];
+  }
+  function saveCompanyList(list){
+    try{ localStorage.setItem('ccl_company_list', JSON.stringify(list)); }catch(e){}
+  }
+  function listKeys(prefix){
+    const out = [];
+    try{
+      for (let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if (k && (!prefix || k.startsWith(prefix))) out.push(k);
+      }
+    }catch(_){}
+    return out;
+  }
+  function deleteCompanyKeys(id){
+    try{
+      // Canonical blobs
+      localStorage.removeItem('ccl_company_flags__'+id);
+      localStorage.removeItem('ccl_company_people__'+id);
+      // Pointers
+      const last = localStorage.getItem('ccl_last_company');
+      if (last === id) localStorage.removeItem('ccl_last_company');
+      const activeName = localStorage.getItem('active_company_name');
+      if (activeName === id) localStorage.removeItem('active_company_name');
+      // Any per-person/per-company artifacts using naming patterns
+      const doomed = [];
+      for (let i=0;i<localStorage.length;i++){
+        const k = localStorage.key(i);
+        if (!k) continue;
+        const pref = k.startsWith('ccl_') || k.startsWith('driver_') || k.startsWith('dispatcher_') || k.startsWith('roster_');
+        const binds = k.includes('__'+id) || k.endsWith('__'+id) || k.endsWith('_'+id) || k.includes('_company_'+id);
+        if (pref && binds) doomed.push(k);
+      }
+      doomed.forEach(k => localStorage.removeItem(k));
+      // Selections caches
+      listKeys('ccl_driver_sel__').forEach(k => { if (k.endsWith('__'+id)) localStorage.removeItem(k); });
+      listKeys('ccl_dispatch_sel__').forEach(k => { if (k.endsWith('__'+id)) localStorage.removeItem(k); });
+    }catch(_){}
+  }
+
+  function refreshUIAfterDelete(nextId){
+    // Rebuild company list UI
+    if (typeof window.fillCompanies === 'function') window.fillCompanies();
+    const sel = $('companySelect');
+    if (sel){
+      if (nextId && [...sel.options].some(o=>o.value===nextId)) sel.value = nextId;
+      else if (sel.options.length) sel.value = sel.options[0].value;
+    }
+    try{ localStorage.setItem('ccl_last_company', sel?.value || ''); }catch(_){}
+    if (typeof window.hydrate === 'function') window.hydrate(); else location.reload();
+  }
+
+  function openConfirm(){
+    const sel = $('companySelect'); if (!sel || !sel.value) return;
+    $('delCompanyName').textContent = sel.value;
+    modal.style.display = 'flex';
+  }
+  function closeConfirm(){ modal.style.display = 'none'; }
+
+  function performDelete(){
+    const sel = $('companySelect'); if (!sel || !sel.value) return closeConfirm();
+    const id = sel.value;
+    // Remove from stored list
+    const list = loadCompanyList().filter(x => x !== id);
+    saveCompanyList(list);
+    // Deep clean keys
+    deleteCompanyKeys(id);
+    // Refresh UI to reflect removal
+    const next = list[0] || '';
+    refreshUIAfterDelete(next);
+    closeConfirm();
+  }
+
+  btn.addEventListener('click', (e)=>{ e.preventDefault(); e.stopImmediatePropagation(); openConfirm(); }, true);
+  $('cancelDeleteCompany').onclick = ()=> modal.style.display='none';
+  $('confirmDeleteCompany').onclick = performDelete;
+  modal.addEventListener('click', (e)=>{ if (e.target === modal) closeConfirm(); });
+})();
+</script>
